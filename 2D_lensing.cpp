@@ -56,6 +56,13 @@ struct Engine {
     }
 
     void run() {
+        // Use the framebuffer size, not the window size: on Retina/HiDPI
+        // displays the framebuffer is larger, and an 800x600 viewport would
+        // only cover a corner of the window instead of the full space.
+        int fbWidth, fbHeight;
+        glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+        glViewport(0, 0, fbWidth, fbHeight);
+
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
@@ -213,13 +220,20 @@ void rk4Step(Ray& ray, double dλ, double rs) {
 
 
 int main () {
-    //rays.push_back(Ray(vec2(-1e11, 3.27606302719999999e10), vec2(c, 0.0f)));
+    // Fire a bundle of parallel rays in from the left at different heights,
+    // so the bend from gravitational lensing is visible around the hole.
+    int numRays = 20;
+    float yMin = -6e10f, yMax = 6e10f;
+    for (int i = 0; i < numRays; ++i) {
+        float y = yMin + (yMax - yMin) * i / float(numRays - 1);
+        rays.push_back(Ray(vec2(-1e11f, y), vec2((float)c, 0.0f)));
+    }
     while(!glfwWindowShouldClose(engine.window)) {
         engine.run();
         SagA.draw();
 
         for (auto& ray : rays) {
-            ray.step(1.0f, SagA.r_s);
+            ray.step(0.3f, SagA.r_s); // smaller affine step per frame = slower-looking rays
             ray.draw(rays);
         }
 
