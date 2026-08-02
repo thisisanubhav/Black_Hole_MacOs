@@ -63,20 +63,34 @@ This provides the GLEW, GLFW, GLM and OpenGL development files so `find_package(
 
 ## **Running on macOS (Apple Silicon):**
 
-macOS only supports OpenGL up to 4.1, which has no compute shaders — so `black_hole.cpp` detects this at startup and runs the same geodesic raytracer as a fragment shader (`geodesic.frag`) instead. No configuration needed; Windows and Linux keep using `geodesic.comp` exactly as before.
+This project is originally from [kavan010/black_hole](https://github.com/kavan010/black_hole) — the macOS support below was added on top of that original codebase.
 
-Setup with [Homebrew](https://brew.sh), from the repository root:
+Apple never shipped OpenGL past version 4.1, and compute shaders didn't exist until OpenGL 4.3, so they're simply not available on a Mac. To get around this, `black_hole.cpp` checks for compute-shader support as soon as it starts, and if the GPU/driver can't provide it, it quietly switches to running the exact same geodesic ray-tracing math as a fragment shader (`geodesic.frag`) instead. Nothing needs to be configured for this — Windows and Linux builds aren't touched at all and keep using the original `geodesic.comp` compute shader.
+
+Commands I used to build and run it, from the repository root, with [Homebrew](https://brew.sh):
 
 ```bash
+# install Homebrew if you don't already have it
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# install the dependencies and build
 brew install cmake glfw glew glm
 cmake -B build -S . -DCMAKE_PREFIX_PATH=/opt/homebrew
 cmake --build build
 cd build && ./BlackHole3D
 ```
 
-Tested on a MacBook Pro (Apple M4 Pro, 24 GB RAM) running macOS 26.5: about 90 ms per frame (~11 FPS) at the default 200x150 render resolution. The frame is drawn in tiles with adaptive integration steps to stay under the macOS GPU watchdog, which would otherwise terminate long-running GPU work.
+Tested on a MacBook Air (Apple M4, macOS Tahoe 26.5.2): about 90 ms per frame (~11 FPS) at the default 200x150 render resolution. The frame is drawn in tiles with adaptive integration steps to stay under the macOS GPU watchdog, which would otherwise terminate long-running GPU work.
 
-![BlackHole3D running on macOS (M4 Pro)](screenshots/macos-m4.png)
+![BlackHole3D running on macOS](screenshots/macos-lensing-wide.png)
+![BlackHole3D running on macOS, angled view](screenshots/macos-lensing-angled.png)
+![BlackHole3D running on macOS, close up](screenshots/macos-lensing-closeup.png)
+
+### Key code changes
+
+**3D**: compute shader falls back to a fragment-shader ray tracer (`geodesic.frag`, tiled to dodge the macOS GPU watchdog) when GL 4.3 isn't available; fixed the default camera angle so it doesn't start facing straight into the disk; fixed a std140 layout bug in the camera UBO; fixed the on-screen viewport for Retina displays; fixed zoom feeling laggy (scrolling wasn't triggering the fast-render path).
+
+**2D** (`2D_lensing.cpp`): same Retina viewport fix, which also centers the black hole and fills the whole window; added a 20-ray bundle fired in from the left so the lensing bend is actually visible (previously no rays were spawned); slowed the ray speed down for a more readable animation.
 
 ## **How the code works:**
 for 2D: simple, just run 2D_lensing.cpp with the nessesary dependencies installed.
